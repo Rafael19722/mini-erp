@@ -4,11 +4,36 @@ Mini-ERP de **Pedidos + Estoque** construído para praticar **CQRS**, **DDD** e 
 
 O domínio é pequeno de propósito, mas tem regra de verdade: pedido nasce como rascunho, só é aprovado se houver estoque, aprovar reserva o estoque, cancelar libera a reserva e faturar dá baixa.
 
-## Stack planejada
+## Stack
 
-- TypeScript + NestJS (`@nestjs/cqrs`)
-- PostgreSQL
+- TypeScript + NestJS 12 (`@nestjs/cqrs`)
+- PostgreSQL 16 com [Kysely](https://kysely.dev) ([ADR 0004](docs/adr/0004-kysely-para-persistencia.md))
+- Vitest, oxlint, Prettier
 - Fila de mensagens real a partir da etapa 4
+
+## Como rodar
+
+Requisitos: Node 20.12+ e Docker (ou um PostgreSQL 16 local).
+
+```bash
+npm install
+docker compose up -d
+cp .env.example .env
+cp .env.test.example .env.test
+npm run db:migrate
+npm run start:dev
+```
+
+`GET http://localhost:3000/health` deve responder `{"status":"ok"}`.
+
+| Comando | O que faz |
+|---|---|
+| `npm test` | Testes unitários (domínio, sem banco) |
+| `npm run test:e2e` | Testes e2e contra o banco de teste (aplica as migrations antes) |
+| `npm run lint` | oxlint com checagem de tipos |
+| `npm run db:migrate` | Aplica as migrations no banco do `.env` |
+
+Os testes e2e se recusam a rodar se o nome do banco não terminar em `_test`.
 
 ## Roteiro
 
@@ -16,8 +41,8 @@ Cada etapa é desenvolvida em PRs, fechada com uma **tag** (`etapa-N`) e uma **r
 
 | Etapa | Tema | Status |
 |---|---|---|
-| 0 | **Domínio no papel**: regras, commands e eventos antes de codar | 🚧 |
-| 1 | **CQRS nível 1**: commands, handlers, agregados com invariantes, queries em SQL direto, testes de domínio | ⏳ |
+| 0 | **Domínio no papel**: regras, commands e eventos antes de codar | ✅ |
+| 1 | **CQRS nível 1**: commands, handlers, agregados com invariantes, queries em SQL direto, testes de domínio | 🚧 |
 | 2 | **Eventos de domínio**: dispatcher em memória, sagas entre Pedido e Estoque | ⏳ |
 | 3 | **Read model + outbox**: tabelas de leitura, outbox, worker e projetores idempotentes | ⏳ |
 | 4 | **Mensageria real**: fila de verdade, consistência eventual na prática | ⏳ |
