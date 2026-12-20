@@ -15,6 +15,7 @@ export class Order {
     readonly id: string,
     readonly customerId: string,
     readonly createdAt: Date,
+    readonly version: number,
     private currentStatus: OrderStatus,
     private currentItems: OrderItem[],
   ) {}
@@ -28,6 +29,7 @@ export class Order {
       params.id,
       params.customerId,
       params.createdAt,
+      0,
       OrderStatus.Draft,
       [],
     );
@@ -37,6 +39,7 @@ export class Order {
     id: string;
     customerId: string;
     createdAt: Date;
+    version: number;
     status: OrderStatus;
     items: { productId: string; quantity: number; unitPrice: Money }[];
   }): Order {
@@ -44,6 +47,7 @@ export class Order {
       params.id,
       params.customerId,
       params.createdAt,
+      params.version,
       params.status,
       params.items.map((item) =>
         OrderItem.create(item.productId, item.quantity, item.unitPrice),

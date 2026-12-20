@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Kysely } from 'kysely';
+import { Kysely, Transaction } from 'kysely';
 import { DATABASE, Database } from '../../database/database.js';
+import { isUniqueViolation } from '../../database/errors.js';
+import { ConcurrencyConflictError } from '../../shared/application/concurrency.js';
 import { Money } from '../../shared/domain/money.js';
 import { OrderRepository } from '../application/order.repository.js';
 import { Order } from '../domain/order.js';
@@ -33,6 +35,7 @@ export class KyselyOrderRepository extends OrderRepository {
       id: row.id,
       customerId: row.customer_id,
       createdAt: row.created_at,
+      version: row.version,
       status: row.status as OrderStatus,
       items: items.map((item) => ({
         productId: item.product_id,
@@ -43,7 +46,24 @@ export class KyselyOrderRepository extends OrderRepository {
   }
 
   async save(order: Order): Promise<void> {
-    await this.db.transaction().execute(async (trx) => {
+    try {
+      await this.db.transaction().execute(async (trx) => {
+        await this.saveOrderRow(trx, order);
+        await this.replaceItems(trx, order);
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConcurrencyConflictError('Order', order.id);
+      }
+      throw error;
+    }
+  }
+
+  private async saveOrderRow(
+    trx: Transaction<Database>,
+    order: Order,
+  ): Promise<void> {
+    if (order.version === 0) {
       await trx
         .insertInto('orders')
         .values({
@@ -51,31 +71,48 @@ export class KyselyOrderRepository extends OrderRepository {
           customer_id: order.customerId,
           status: order.status,
           created_at: order.createdAt,
+          version: 1,
         })
-        .onConflict((conflict) =>
-          conflict.column('id').doUpdateSet({ status: order.status }),
-        )
         .execute();
+      return;
+    }
 
-      await trx
-        .deleteFrom('order_items')
-        .where('order_id', '=', order.id)
-        .execute();
+    const result = await trx
+      .updateTable('orders')
+      .set({ status: order.status, version: order.version + 1 })
+      .where('id', '=', order.id)
+      .where('version', '=', order.version)
+      .executeTakeFirst();
 
-      if (order.items.length > 0) {
-        await trx
-          .insertInto('order_items')
-          .values(
-            order.items.map((item, index) => ({
-              order_id: order.id,
-              product_id: item.productId,
-              line_number: index + 1,
-              quantity: item.quantity,
-              unit_price_cents: item.unitPrice.cents,
-            })),
-          )
-          .execute();
-      }
-    });
+    if (result.numUpdatedRows === 0n) {
+      throw new ConcurrencyConflictError('Order', order.id);
+    }
+  }
+
+  private async replaceItems(
+    trx: Transaction<Database>,
+    order: Order,
+  ): Promise<void> {
+    await trx
+      .deleteFrom('order_items')
+      .where('order_id', '=', order.id)
+      .execute();
+
+    if (order.items.length === 0) {
+      return;
+    }
+
+    await trx
+      .insertInto('order_items')
+      .values(
+        order.items.map((item, index) => ({
+          order_id: order.id,
+          product_id: item.productId,
+          line_number: index + 1,
+          quantity: item.quantity,
+          unit_price_cents: item.unitPrice.cents,
+        })),
+      )
+      .execute();
   }
 }

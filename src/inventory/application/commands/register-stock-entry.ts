@@ -1,4 +1,5 @@
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { RetryOnConflict } from '../../../shared/application/concurrency.js';
 import { ProductNotFoundError } from '../errors.js';
 import { ProductCatalog } from '../product-catalog.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
@@ -19,6 +20,7 @@ export class RegisterStockEntryHandler implements ICommandHandler<RegisterStockE
     private readonly catalog: ProductCatalog,
   ) {}
 
+  @RetryOnConflict()
   async execute({ productId, quantity }: RegisterStockEntryCommand) {
     if (!(await this.catalog.productExists(productId))) {
       throw new ProductNotFoundError(productId);
