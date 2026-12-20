@@ -40,6 +40,7 @@ O código é escrito em inglês. Para a linguagem ubíqua continuar valendo, cad
 | Faturamento | `Invoicing` |
 | Entrada | `StockEntry` |
 | Preço unitário | `unitPrice` |
+| Preço de tabela | `listPrice` (`listPriceCents` na API e `list_price_cents` no banco) |
 | Valor em dinheiro | `Money` (value object em centavos, nunca negativo) |
 | Versão (locking otimista) | `version` |
 
