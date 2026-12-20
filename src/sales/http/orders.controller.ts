@@ -2,24 +2,44 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
-import { CommandBus } from '@nestjs/cqrs';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { AddItemCommand } from '../application/commands/add-item.js';
 import { CancelOrderCommand } from '../application/commands/cancel-order.js';
 import { CreateOrderCommand } from '../application/commands/create-order.js';
 import { InvoiceOrderCommand } from '../application/commands/invoice-order.js';
 import { RemoveItemCommand } from '../application/commands/remove-item.js';
 import { RequestApprovalCommand } from '../application/commands/request-approval.js';
-import { AddItemDto, CreateOrderDto } from './order.dto.js';
+import {
+  GetOrderDetailQuery,
+  OrderDetail,
+} from '../queries/get-order-detail.js';
+import { ListOrdersQuery, OrderSummary } from '../queries/list-orders.js';
+import { AddItemDto, CreateOrderDto, ListOrdersDto } from './order.dto.js';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
+  ) {}
+
+  @Get()
+  list(@Query() filters: ListOrdersDto): Promise<OrderSummary[]> {
+    return this.queryBus.execute(new ListOrdersQuery(filters));
+  }
+
+  @Get(':id')
+  get(@Param('id', ParseUUIDPipe) id: string): Promise<OrderDetail> {
+    return this.queryBus.execute(new GetOrderDetailQuery(id));
+  }
 
   @Post()
   async create(@Body() dto: CreateOrderDto): Promise<{ id: string }> {
