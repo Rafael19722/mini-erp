@@ -20,4 +20,6 @@ Em caso de conflito, o command é **tentado de novo** (recarrega o agregado e re
 
 No cenário acima, a segunda transação recarrega, vê disponível = 1 e emite `ReservaRecusada`.
 
+O teste `test/concurrency.e2e-spec.ts` reproduz isso com 10 pedidos disputando 5 unidades ao mesmo tempo. Sem a coluna `version`, os 10 recebiam "reservado" e só 1 reserva sobrevivia no banco. Com ela, exatamente 5 são reservados, e cada um corresponde a uma reserva gravada.
+
 Decisão e alternativas em [ADR 0002](../adr/0002-locking-otimista.md).

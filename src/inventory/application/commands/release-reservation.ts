@@ -1,4 +1,5 @@
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { RetryOnConflict } from '../../../shared/application/concurrency.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
 
 export class ReleaseReservationCommand extends Command<void> {
@@ -11,6 +12,7 @@ export class ReleaseReservationCommand extends Command<void> {
 export class ReleaseReservationHandler implements ICommandHandler<ReleaseReservationCommand> {
   constructor(private readonly stocks: ProductStockRepository) {}
 
+  @RetryOnConflict()
   async execute({ orderId }: ReleaseReservationCommand) {
     const stocks = await this.stocks.findReservedFor(orderId);
     if (stocks.length === 0) {

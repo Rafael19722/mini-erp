@@ -21,6 +21,7 @@ export interface OrdersTable {
   customer_id: string;
   status: string;
   created_at: Date;
+  version: number;
 }
 
 export interface OrderItemsTable {
@@ -34,6 +35,7 @@ export interface OrderItemsTable {
 export interface ProductStocksTable {
   product_id: string;
   on_hand: number;
+  version: number;
 }
 
 export interface StockReservationsTable {

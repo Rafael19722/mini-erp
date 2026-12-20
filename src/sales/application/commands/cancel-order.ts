@@ -1,4 +1,5 @@
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { RetryOnConflict } from '../../../shared/application/concurrency.js';
 import { OrderRepository } from '../order.repository.js';
 
 export class CancelOrderCommand extends Command<void> {
@@ -11,6 +12,7 @@ export class CancelOrderCommand extends Command<void> {
 export class CancelOrderHandler implements ICommandHandler<CancelOrderCommand> {
   constructor(private readonly orders: OrderRepository) {}
 
+  @RetryOnConflict()
   async execute({ orderId }: CancelOrderCommand) {
     const order = await this.orders.getById(orderId);
     order.cancel();

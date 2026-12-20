@@ -1,4 +1,5 @@
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { RetryOnConflict } from '../../../shared/application/concurrency.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
 
 export interface ReservationItem {
@@ -28,6 +29,7 @@ export class ReserveStockCommand extends Command<ReserveStockResult> {
 export class ReserveStockHandler implements ICommandHandler<ReserveStockCommand> {
   constructor(private readonly stocks: ProductStockRepository) {}
 
+  @RetryOnConflict()
   async execute({
     orderId,
     items,

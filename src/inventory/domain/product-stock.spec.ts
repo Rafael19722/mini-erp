@@ -27,11 +27,13 @@ describe('ProductStock', () => {
     expect(stock.onHand).toBe(0);
     expect(stock.reserved).toBe(0);
     expect(stock.available).toBe(0);
+    expect(stock.version).toBe(0);
   });
 
   it('is restored from its persisted state', () => {
     const stock = ProductStock.restore({
       productId: PRODUCT,
+      version: 7,
       onHand: 10,
       reservations: [
         { orderId: ORDER_A, quantity: 4 },
@@ -39,6 +41,7 @@ describe('ProductStock', () => {
       ],
     });
 
+    expect(stock.version).toBe(7);
     expect(stock.reserved).toBe(7);
     expect(stock.available).toBe(3);
     expect(stock.reserve(ORDER_A, 4)).toEqual({ type: 'already_reserved' });

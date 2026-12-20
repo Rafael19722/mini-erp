@@ -11,6 +11,7 @@ const statusByCode: Record<string, HttpStatus> = {
   ORDER_NOT_FOUND: HttpStatus.NOT_FOUND,
   ORDER_ITEM_NOT_FOUND: HttpStatus.NOT_FOUND,
   ORDER_INVALID_STATE: HttpStatus.CONFLICT,
+  CONCURRENCY_CONFLICT: HttpStatus.CONFLICT,
 };
 
 @Catch(DomainError)

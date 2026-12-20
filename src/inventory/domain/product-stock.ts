@@ -10,21 +10,24 @@ export type ReservationOutcome =
 export class ProductStock {
   private constructor(
     readonly productId: string,
+    readonly version: number,
     private currentOnHand: number,
     private currentReservations: Map<string, Reservation>,
   ) {}
 
   static empty(productId: string): ProductStock {
-    return new ProductStock(productId, 0, new Map());
+    return new ProductStock(productId, 0, 0, new Map());
   }
 
   static restore(params: {
     productId: string;
+    version: number;
     onHand: number;
     reservations: { orderId: string; quantity: number }[];
   }): ProductStock {
     return new ProductStock(
       params.productId,
+      params.version,
       params.onHand,
       new Map(
         params.reservations.map((reservation) => [

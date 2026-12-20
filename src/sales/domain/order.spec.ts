@@ -99,6 +99,7 @@ describe('Order', () => {
       expect(order.status).toBe(OrderStatus.Draft);
       expect(order.items).toHaveLength(0);
       expect(order.total.cents).toBe(0);
+      expect(order.version).toBe(0);
     });
   });
 
@@ -108,6 +109,7 @@ describe('Order', () => {
         id: 'order-9',
         customerId: 'customer-1',
         createdAt: new Date('2026-12-20T10:00:00Z'),
+        version: 4,
         status: OrderStatus.Approved,
         items: [
           {
@@ -119,6 +121,7 @@ describe('Order', () => {
       });
 
       expect(order.status).toBe(OrderStatus.Approved);
+      expect(order.version).toBe(4);
       expect(order.total.cents).toBe(2000);
       expect(() => order.invoice()).not.toThrow();
     });
