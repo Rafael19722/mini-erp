@@ -35,6 +35,25 @@ npm run start:dev
 
 Os testes e2e se recusam a rodar se o nome do banco não terminar em `_test`.
 
+## API
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `POST` | `/customers` | Cadastra cliente |
+| `GET` / `PATCH` | `/customers`, `/customers/:id` | Lista, consulta e altera clientes |
+| `POST` | `/products` | Cadastra produto |
+| `GET` / `PATCH` | `/products`, `/products/:id` | Lista, consulta e altera produtos |
+| `POST` | `/orders` | Cria pedido em rascunho (`CreateOrder`) |
+| `POST` | `/orders/:id/items` | Adiciona item com o preço de tabela atual (`AddItem`) |
+| `DELETE` | `/orders/:id/items/:productId` | Remove item (`RemoveItem`) |
+| `POST` | `/orders/:id/approval-request` | Solicita aprovação (`RequestApproval`), responde `202` |
+| `POST` | `/orders/:id/invoice` | Fatura (`InvoiceOrder`) |
+| `POST` | `/orders/:id/cancel` | Cancela (`CancelOrder`) |
+
+`ConfirmApproval` e `RejectApproval` são commands internos, sem rota: a partir da etapa 2 quem os dispara é a saga, reagindo à resposta do estoque.
+
+Erros de domínio respondem `{ statusCode, code, message }`: `404` para recurso inexistente, `409` para transição de status inválida e `422` para as demais regras.
+
 ## Roteiro
 
 Cada etapa é desenvolvida em PRs, fechada com uma **tag** (`etapa-N`) e uma **release** com o que foi aprendido e os trade-offs. Para ver o que uma etapa mudou: `compare/etapa-N...etapa-M`.
