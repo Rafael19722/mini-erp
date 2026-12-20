@@ -33,6 +33,24 @@ export class Order {
     );
   }
 
+  static restore(params: {
+    id: string;
+    customerId: string;
+    createdAt: Date;
+    status: OrderStatus;
+    items: { productId: string; quantity: number; unitPrice: Money }[];
+  }): Order {
+    return new Order(
+      params.id,
+      params.customerId,
+      params.createdAt,
+      params.status,
+      params.items.map((item) =>
+        OrderItem.create(item.productId, item.quantity, item.unitPrice),
+      ),
+    );
+  }
+
   get status(): OrderStatus {
     return this.currentStatus;
   }
