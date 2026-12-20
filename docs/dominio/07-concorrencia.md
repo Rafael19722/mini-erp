@@ -16,6 +16,8 @@ UPDATE product_stocks
 -- 0 linhas afetadas = conflito
 ```
 
+Isso só funciona se a versão e o resto do agregado forem lidos **do mesmo instante**. Por isso o repositório carrega o agregado numa única transação `REPEATABLE READ`.
+
 Em caso de conflito, o command é **tentado de novo** (recarrega o agregado e reaplica a regra). Depois de algumas tentativas, falha com uma mensagem clara.
 
 No cenário acima, a segunda transação recarrega, vê disponível = 1 e emite `ReservaRecusada`.

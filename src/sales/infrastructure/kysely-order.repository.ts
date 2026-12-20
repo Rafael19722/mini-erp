@@ -15,21 +15,27 @@ export class KyselyOrderRepository extends OrderRepository {
   }
 
   async findById(id: string): Promise<Order | undefined> {
-    const row = await this.db
-      .selectFrom('orders')
-      .selectAll()
-      .where('id', '=', id)
-      .executeTakeFirst();
+    const { row, items } = await this.db
+      .transaction()
+      .setIsolationLevel('repeatable read')
+      .setAccessMode('read only')
+      .execute(async (trx) => ({
+        row: await trx
+          .selectFrom('orders')
+          .selectAll()
+          .where('id', '=', id)
+          .executeTakeFirst(),
+        items: await trx
+          .selectFrom('order_items')
+          .selectAll()
+          .where('order_id', '=', id)
+          .orderBy('line_number')
+          .execute(),
+      }));
+
     if (!row) {
       return undefined;
     }
-
-    const items = await this.db
-      .selectFrom('order_items')
-      .selectAll()
-      .where('order_id', '=', id)
-      .orderBy('line_number')
-      .execute();
 
     return Order.restore({
       id: row.id,
