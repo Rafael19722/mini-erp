@@ -13,7 +13,8 @@ Um agregado é um conjunto de objetos que muda junto e protege as próprias regr
 ## EstoqueProduto
 
 - Um por produto.
-- Guarda: saldo físico, reservado e as reservas por pedido.
+- Guarda: saldo físico e as reservas por pedido.
+- O reservado não é armazenado: é a soma das reservas. Assim os dois nunca ficam fora de sincronia.
 - Um produto sem `EstoqueProduto` é tratado como saldo físico 0.
 
 ## Por que o estoque não fica dentro do Pedido?
