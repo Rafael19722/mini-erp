@@ -29,6 +29,11 @@ Para reduzir deadlock e conflitos, os `EstoqueProduto` são carregados e gravado
 - Mais contenção: um pedido grande trava (otimisticamente) vários produtos ao mesmo tempo. Aceitável para o volume do projeto.
 - O resultado é um evento por pedido (`EstoqueReservado` ou `ReservaRecusada`), não um por produto.
 
+## Implementação
+
+- `ReserveStockHandler` carrega todos os `ProductStock` do pedido, chama `reserve` em cada um **em memória** e só grava se nenhum voltar `insufficient`. Quando falta algo, nada é gravado e o resultado lista todos os produtos em falta.
+- `ProductStockRepository.saveAll` grava todos numa transação, sempre na mesma ordem de `productId` (a mesma usada na leitura).
+
 ## Quando revisitar
 
 Se o Estoque virar um **serviço separado** (com banco próprio), a transação única deixa de existir e a opção 1 passa a ser obrigatória.

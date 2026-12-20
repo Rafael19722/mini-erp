@@ -49,8 +49,9 @@ Os testes e2e se recusam a rodar se o nome do banco não terminar em `_test`.
 | `POST` | `/orders/:id/approval-request` | Solicita aprovação (`RequestApproval`), responde `202` |
 | `POST` | `/orders/:id/invoice` | Fatura (`InvoiceOrder`) |
 | `POST` | `/orders/:id/cancel` | Cancela (`CancelOrder`) |
+| `POST` | `/stock/:productId/entries` | Registra entrada de estoque (`RegisterStockEntry`) |
 
-`ConfirmApproval` e `RejectApproval` são commands internos, sem rota: a partir da etapa 2 quem os dispara é a saga, reagindo à resposta do estoque.
+`ConfirmApproval`, `RejectApproval`, `ReserveStock`, `ReleaseReservation` e `DeductStock` são commands internos, sem rota: a partir da etapa 2 quem os dispara é a saga, reagindo aos eventos.
 
 Erros de domínio respondem `{ statusCode, code, message }`: `404` para recurso inexistente, `409` para transição de status inválida e `422` para as demais regras.
 
