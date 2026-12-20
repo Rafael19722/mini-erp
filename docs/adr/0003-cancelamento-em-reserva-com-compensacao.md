@@ -37,6 +37,6 @@ Se a saga capturasse o erro de `ConfirmarAprovacao` e decidisse liberar, a compe
 
 ## Consequências
 
-- Durante alguns instantes, o estoque pode ficar reservado para um pedido já cancelado (consistência eventual). O `estoque_disponivel` reflete isso até a compensação rodar.
+- Durante alguns instantes, o estoque pode ficar reservado para um pedido já cancelado (consistência eventual). O read model `stock_availability` reflete isso até a compensação rodar.
 - `AprovacaoDescartada` não muda o estado do pedido, só registra o fato. Projetores devem ignorá-lo para status.
 - Testes da saga precisam cobrir as três ordens de chegada.

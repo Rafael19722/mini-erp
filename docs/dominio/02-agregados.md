@@ -22,7 +22,7 @@ Porque dois pedidos diferentes disputam o mesmo produto. Se o estoque fizesse pa
 
 ## Regras derivadas
 
-- **Um agregado referencia outro só por ID.** O `ItemPedido` guarda `produtoId`, nunca o objeto `Produto` inteiro.
+- **Um agregado referencia outro só por ID.** O item do pedido guarda só o ID do produto (`productId`), nunca o objeto `Produto` inteiro.
 - **Cliente e Produto são CRUD.** São cadastros simples, sem regra de negócio que justifique agregado ou CQRS. Esse é o caso de "quando não usar CQRS".
 
 ## Exceção consciente

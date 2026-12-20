@@ -2,16 +2,16 @@
 
 O que as telas precisam ler, definido antes de existir tela.
 
-| Read model | Alimentado por | Usado em |
-|---|---|---|
-| `pedidos_resumo` | Todos os eventos de Pedido | Lista com número, cliente, status, total, data |
-| `pedido_detalhe` | Eventos de Pedido | Tela do pedido, com itens já com nome do produto |
-| `estoque_disponivel` | Eventos de Estoque | Consulta de saldo ao montar o pedido |
-| `dashboard_vendas` | `PedidoFaturado`, `PedidoCancelado` | Totais por dia, ticket médio, cancelamentos |
+| Read model | Tabela | Alimentado por | Usado em |
+|---|---|---|---|
+| Pedidos resumo | `order_summaries` | Todos os eventos de Pedido | Lista com número, cliente, status, total, data |
+| Pedido detalhe | `order_details` | Eventos de Pedido | Tela do pedido, com itens já com nome do produto |
+| Estoque disponível | `stock_availability` | Eventos de Estoque | Consulta de saldo ao montar o pedido |
+| Dashboard de vendas | `sales_dashboard` | `PedidoFaturado`, `PedidoCancelado` | Totais por dia, ticket médio, cancelamentos |
 
 ## Desnormalização
 
-O `pedido_detalhe` guarda o **nome do produto copiado**. No lado de escrita o item só tem `produtoId`; no de leitura a informação é desnormalizada para não precisar de join.
+O `order_details` guarda o **nome do produto copiado**. No lado de escrita o item só tem `productId`; no de leitura a informação é desnormalizada para não precisar de join.
 
 ## Evolução
 
