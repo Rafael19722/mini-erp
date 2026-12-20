@@ -23,6 +23,7 @@ Dois commands concorrentes podem alterar o mesmo agregado (dois pedidos reservan
 ## Implementação
 
 - `Order` e `ProductStock` carregam a `version` com que foram lidos. Agregado novo tem versão 0 ("nunca gravado").
+- **Leitura:** o agregado é carregado numa transação `REPEATABLE READ` somente leitura, para que a linha principal (com a `version`) e as linhas filhas (itens, reservas) venham **do mesmo instante**. Com duas consultas soltas, a versão podia ser a nova e as reservas as antigas; o `WHERE version` passava, e o `save` apagava a reserva de outro pedido. O CI pegou isso como uma falha intermitente no teste de concorrência.
 - **Atualização:** `UPDATE ... SET version = version + 1 WHERE id = ? AND version = ?`. Se nenhuma linha for afetada, o repositório lança `ConcurrencyConflictError`.
 - **Criação:** versão 0 vira `INSERT` com versão 1. Se outra operação criou a mesma linha antes, a chave primária recusa, e isso também vira `ConcurrencyConflictError`.
 - Tudo dentro da transação do `save`: conflito em um produto desfaz a gravação de todos.
