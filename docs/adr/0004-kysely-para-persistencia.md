@@ -31,3 +31,4 @@ Os tipos das tabelas (`Database`) são escritos à mão junto com cada migration
 
 - Cada repositório tem uma função de mapeamento de/para linha. É código a mais, mas é simples e testável.
 - Migrations são arquivos TypeScript em `src/database/migrations`, aplicados com `npm run db:migrate` (e automaticamente antes dos testes e2e).
+- Cada migration nova precisa ser registrada em `src/database/migrations/index.ts`. O registro estático evita o `import()` dinâmico do `FileMigrationProvider`, que não funciona no setup global do Vitest, e deixa a ordem das migrations explícita.

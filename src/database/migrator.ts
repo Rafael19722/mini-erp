@@ -1,15 +1,10 @@
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { FileMigrationProvider, Kysely, Migrator } from 'kysely';
+import { Kysely, Migrator } from 'kysely';
+import { migrations } from './migrations/index.js';
 
 export async function migrateToLatest<DB>(db: Kysely<DB>): Promise<void> {
   const migrator = new Migrator({
     db,
-    provider: new FileMigrationProvider({
-      fs,
-      path,
-      migrationFolder: path.join(import.meta.dirname, 'migrations'),
-    }),
+    provider: { getMigrations: () => Promise.resolve(migrations) },
   });
 
   const { error, results } = await migrator.migrateToLatest();
