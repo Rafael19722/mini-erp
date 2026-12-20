@@ -1,0 +1,23 @@
+# 7. Concorrência
+
+**Cenário:** dois vendedores aprovam pedidos do mesmo produto no mesmo segundo. Disponível = 5, cada pedido quer 4.
+
+Sem controle, as duas transações leem disponível = 5, as duas reservam 4, e o reservado vira 8 com saldo físico 5. O invariante "disponível ≥ 0" seria só decorativo.
+
+## Solução: locking otimista
+
+Cada agregado tem uma coluna `versao`. O `UPDATE` só passa se ninguém alterou o agregado desde a leitura:
+
+```sql
+UPDATE estoque_produto
+   SET reservado = :reservado, versao = versao + 1
+ WHERE produto_id = :produtoId
+   AND versao = :versaoLida;
+-- 0 linhas afetadas = conflito
+```
+
+Em caso de conflito, o command é **tentado de novo** (recarrega o agregado e reaplica a regra). Depois de algumas tentativas, falha com uma mensagem clara.
+
+No cenário acima, a segunda transação recarrega, vê disponível = 1 e emite `ReservaRecusada`.
+
+Decisão e alternativas em [ADR 0002](../adr/0002-locking-otimista.md).
