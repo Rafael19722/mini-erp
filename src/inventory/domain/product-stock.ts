@@ -18,6 +18,23 @@ export class ProductStock {
     return new ProductStock(productId, 0, new Map());
   }
 
+  static restore(params: {
+    productId: string;
+    onHand: number;
+    reservations: { orderId: string; quantity: number }[];
+  }): ProductStock {
+    return new ProductStock(
+      params.productId,
+      params.onHand,
+      new Map(
+        params.reservations.map((reservation) => [
+          reservation.orderId,
+          Reservation.create(reservation.orderId, reservation.quantity),
+        ]),
+      ),
+    );
+  }
+
   get onHand(): number {
     return this.currentOnHand;
   }
