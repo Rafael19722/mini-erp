@@ -18,18 +18,22 @@ export class KyselyProductStockRepository extends ProductStockRepository {
       return [];
     }
 
-    const [stockRows, reservationRows] = await Promise.all([
-      this.db
-        .selectFrom('product_stocks')
-        .selectAll()
-        .where('product_id', 'in', ids)
-        .execute(),
-      this.db
-        .selectFrom('stock_reservations')
-        .selectAll()
-        .where('product_id', 'in', ids)
-        .execute(),
-    ]);
+    const { stockRows, reservationRows } = await this.db
+      .transaction()
+      .setIsolationLevel('repeatable read')
+      .setAccessMode('read only')
+      .execute(async (trx) => ({
+        stockRows: await trx
+          .selectFrom('product_stocks')
+          .selectAll()
+          .where('product_id', 'in', ids)
+          .execute(),
+        reservationRows: await trx
+          .selectFrom('stock_reservations')
+          .selectAll()
+          .where('product_id', 'in', ids)
+          .execute(),
+      }));
 
     return ids.map((productId) => {
       const row = stockRows.find((stock) => stock.product_id === productId);
