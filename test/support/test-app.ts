@@ -17,7 +17,7 @@ export async function createTestApp(): Promise<INestApplication<App>> {
 
 export async function resetDatabase(app: INestApplication): Promise<void> {
   const db = app.get<Kysely<Database>>(DATABASE);
-  await sql`truncate table order_items, orders, customers, products`.execute(
+  await sql`truncate table stock_reservations, product_stocks, order_items, orders, customers, products`.execute(
     db,
   );
 }
