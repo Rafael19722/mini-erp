@@ -102,6 +102,28 @@ describe('Order', () => {
     });
   });
 
+  describe('restoration', () => {
+    it('rebuilds an order from its persisted state', () => {
+      const order = Order.restore({
+        id: 'order-9',
+        customerId: 'customer-1',
+        createdAt: new Date('2026-12-20T10:00:00Z'),
+        status: OrderStatus.Approved,
+        items: [
+          {
+            productId: PRODUCT_A,
+            quantity: 2,
+            unitPrice: Money.fromCents(1000),
+          },
+        ],
+      });
+
+      expect(order.status).toBe(OrderStatus.Approved);
+      expect(order.total.cents).toBe(2000);
+      expect(() => order.invoice()).not.toThrow();
+    });
+  });
+
   describe('items', () => {
     it('adds an item with the unit price frozen at that moment', () => {
       const order = orderWithItem();
