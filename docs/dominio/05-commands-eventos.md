@@ -28,7 +28,7 @@ Command é uma **intenção** (pode ser rejeitado). Evento é um **fato** (já a
 
 ## Dados relevantes nos eventos
 
-- `AprovacaoSolicitada` leva os itens (`produtoId`, `quantidade`), para o estoque não precisar ler o Pedido.
+- `AprovacaoSolicitada` leva os itens (`productId`, `quantity`), para o estoque não precisar ler o Pedido.
 - `ReservaRecusada` leva o motivo: quais produtos faltaram e quanto havia disponível.
 - `PedidoCancelado` leva o **estado anterior**, para a política saber se precisa liberar reserva.
-- `EstoqueReservado`, `ReservaLiberada` e `EstoqueBaixado` levam as quantidades por produto, para alimentar o read model `estoque_disponivel`.
+- `EstoqueReservado`, `ReservaLiberada` e `EstoqueBaixado` levam as quantidades por produto, para alimentar o read model `stock_availability`.

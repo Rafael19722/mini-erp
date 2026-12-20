@@ -6,13 +6,13 @@ Sem controle, as duas transações leem disponível = 5, as duas reservam 4, e o
 
 ## Solução: locking otimista
 
-Cada agregado tem uma coluna `versao`. O `UPDATE` só passa se ninguém alterou o agregado desde a leitura:
+Cada agregado tem uma coluna `version`. O `UPDATE` só passa se ninguém alterou o agregado desde a leitura:
 
 ```sql
-UPDATE estoque_produto
-   SET reservado = :reservado, versao = versao + 1
- WHERE produto_id = :produtoId
-   AND versao = :versaoLida;
+UPDATE product_stocks
+   SET reserved = :reserved, version = version + 1
+ WHERE product_id = :productId
+   AND version = :expectedVersion;
 -- 0 linhas afetadas = conflito
 ```
 

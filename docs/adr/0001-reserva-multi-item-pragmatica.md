@@ -22,7 +22,7 @@ Se o 3º produto não tiver saldo, os 2 primeiros não podem ficar reservados.
 
 **Opção 2.** Pedido e Estoque estão no mesmo Postgres, então a transação única é barata e correta. A quebra da regra é consciente e restrita a esse handler.
 
-Para reduzir deadlock e conflitos, os `EstoqueProduto` são carregados e gravados **ordenados por `produtoId`**.
+Para reduzir deadlock e conflitos, os `EstoqueProduto` são carregados e gravados **ordenados por `productId`**.
 
 ## Consequências
 
