@@ -15,6 +15,9 @@ O `order_details` guarda o **nome do produto copiado**. No lado de escrita o ite
 
 ## Evolução
 
-- **Etapa 1:** queries em SQL direto nas tabelas de escrita (sem read model ainda).
+- **Etapa 1:** queries em SQL direto nas tabelas de escrita (sem read model ainda). `ListOrders`, `GetOrderDetail` e `GetStockAvailability` leem com joins e agregações, sem passar por agregados nem repositórios. Limitações que o read model resolve:
+  - total, quantidade de itens e reservado são recalculados a cada consulta (`sum`, `count`);
+  - o detalhe mostra a descrição **atual** do produto, não a do momento da venda;
+  - leitura e escrita disputam as mesmas tabelas.
 - **Etapa 3:** as tabelas acima passam a existir, alimentadas por projetores idempotentes a partir da outbox.
 - **Etapa 5:** endpoint que reconstrói uma projeção do zero.

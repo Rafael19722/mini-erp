@@ -43,12 +43,15 @@ Os testes e2e se recusam a rodar se o nome do banco não terminar em `_test`.
 | `GET` / `PATCH` | `/customers`, `/customers/:id` | Lista, consulta e altera clientes |
 | `POST` | `/products` | Cadastra produto |
 | `GET` / `PATCH` | `/products`, `/products/:id` | Lista, consulta e altera produtos |
+| `GET` | `/orders?status=&limit=&offset=` | Lista pedidos com cliente, quantidade de itens e total (`ListOrders`) |
+| `GET` | `/orders/:id` | Detalhe do pedido com itens (`GetOrderDetail`) |
 | `POST` | `/orders` | Cria pedido em rascunho (`CreateOrder`) |
 | `POST` | `/orders/:id/items` | Adiciona item com o preço de tabela atual (`AddItem`) |
 | `DELETE` | `/orders/:id/items/:productId` | Remove item (`RemoveItem`) |
 | `POST` | `/orders/:id/approval-request` | Solicita aprovação (`RequestApproval`), responde `202` |
 | `POST` | `/orders/:id/invoice` | Fatura (`InvoiceOrder`) |
 | `POST` | `/orders/:id/cancel` | Cancela (`CancelOrder`) |
+| `GET` | `/stock`, `/stock/:productId` | Saldo físico, reservado e disponível (`GetStockAvailability`) |
 | `POST` | `/stock/:productId/entries` | Registra entrada de estoque (`RegisterStockEntry`) |
 
 `ConfirmApproval`, `RejectApproval`, `ReserveStock`, `ReleaseReservation` e `DeductStock` são commands internos, sem rota: a partir da etapa 2 quem os dispara é a saga, reagindo aos eventos.
