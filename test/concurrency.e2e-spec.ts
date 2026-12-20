@@ -44,33 +44,36 @@ describe('Concurrency', () => {
     await app.close();
   });
 
-  it('never loses a reservation when many orders compete for the same product', async () => {
-    const productId = await createProduct(app, 'KB-001', 34990);
-    await request(app.getHttpServer())
-      .post(`/stock/${productId}/entries`)
-      .send({ quantity: 5 })
-      .expect(204);
+  it.each([1, 2, 3, 4, 5])(
+    'never loses a reservation when many orders compete for the same product (round %i)',
+    async (round) => {
+      const productId = await createProduct(app, `KB-${round}`, 34990);
+      await request(app.getHttpServer())
+        .post(`/stock/${productId}/entries`)
+        .send({ quantity: 5 })
+        .expect(204);
 
-    const results = await Promise.allSettled(
-      Array.from({ length: 10 }, () =>
-        commandBus.execute(
-          new ReserveStockCommand(randomUUID(), [{ productId, quantity: 1 }]),
+      const results = await Promise.allSettled(
+        Array.from({ length: 10 }, () =>
+          commandBus.execute(
+            new ReserveStockCommand(randomUUID(), [{ productId, quantity: 1 }]),
+          ),
         ),
-      ),
-    );
+      );
 
-    const reserved = fulfilled<ReserveStockResult>(results).filter(
-      (result) => result.type === 'reserved',
-    );
-    const stock = await app.get(ProductStockRepository).get(productId);
+      const reserved = fulfilled<ReserveStockResult>(results).filter(
+        (result) => result.type === 'reserved',
+      );
+      const stock = await app.get(ProductStockRepository).get(productId);
 
-    expect(reserved.length).toBeGreaterThan(0);
-    expect(stock.reservations).toHaveLength(reserved.length);
-    for (const reason of rejectedReasons(results)) {
-      expect(reason).toBeInstanceOf(ConcurrencyConflictError);
-    }
-    expect(stock.reserved).toBeLessThanOrEqual(stock.onHand);
-  });
+      expect(reserved.length).toBeGreaterThan(0);
+      expect(stock.reservations).toHaveLength(reserved.length);
+      expect(stock.reserved).toBeLessThanOrEqual(stock.onHand);
+      for (const reason of rejectedReasons(results)) {
+        expect(reason).toBeInstanceOf(ConcurrencyConflictError);
+      }
+    },
+  );
 
   it('never loses an item when the same order is changed concurrently', async () => {
     const customerId = await createCustomer(app);
