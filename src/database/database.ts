@@ -16,9 +16,26 @@ export interface ProductsTable {
   created_at: Generated<Date>;
 }
 
+export interface OrdersTable {
+  id: string;
+  customer_id: string;
+  status: string;
+  created_at: Date;
+}
+
+export interface OrderItemsTable {
+  order_id: string;
+  product_id: string;
+  line_number: number;
+  quantity: number;
+  unit_price_cents: number;
+}
+
 export interface Database {
   customers: CustomersTable;
   products: ProductsTable;
+  orders: OrdersTable;
+  order_items: OrderItemsTable;
 }
 
 export const DATABASE = Symbol('DATABASE');

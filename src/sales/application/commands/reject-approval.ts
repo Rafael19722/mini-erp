@@ -1,0 +1,19 @@
+import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { OrderRepository } from '../order.repository.js';
+
+export class RejectApprovalCommand extends Command<void> {
+  constructor(readonly orderId: string) {
+    super();
+  }
+}
+
+@CommandHandler(RejectApprovalCommand)
+export class RejectApprovalHandler implements ICommandHandler<RejectApprovalCommand> {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute({ orderId }: RejectApprovalCommand) {
+    const order = await this.orders.getById(orderId);
+    order.rejectApproval();
+    await this.orders.save(order);
+  }
+}
