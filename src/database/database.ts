@@ -31,11 +31,24 @@ export interface OrderItemsTable {
   unit_price_cents: number;
 }
 
+export interface ProductStocksTable {
+  product_id: string;
+  on_hand: number;
+}
+
+export interface StockReservationsTable {
+  product_id: string;
+  order_id: string;
+  quantity: number;
+}
+
 export interface Database {
   customers: CustomersTable;
   products: ProductsTable;
   orders: OrdersTable;
   order_items: OrderItemsTable;
+  product_stocks: ProductStocksTable;
+  stock_reservations: StockReservationsTable;
 }
 
 export const DATABASE = Symbol('DATABASE');

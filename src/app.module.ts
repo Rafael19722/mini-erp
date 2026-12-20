@@ -5,6 +5,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { InventoryModule } from './inventory/inventory.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { DomainErrorFilter } from './shared/http/domain-error.filter.js';
 
@@ -15,6 +16,7 @@ import { DomainErrorFilter } from './shared/http/domain-error.filter.js';
     DatabaseModule,
     CatalogModule,
     SalesModule,
+    InventoryModule,
   ],
   controllers: [HealthController],
   providers: [
