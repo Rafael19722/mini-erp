@@ -26,6 +26,10 @@ Command é uma **intenção** (pode ser rejeitado). Evento é um **fato** (já a
 
 \* **Commands internos**: quem dispara não é o usuário, é uma [política](06-politicas.md) reagindo a um evento.
 
+## Publicação
+
+Eventos são publicados **só depois do commit** da transação que gravou a mudança. Quem registra é o agregado; quem publica é o repositório (pedido) ou o handler (estoque, por pedido). Ver [ADR 0005](../adr/0005-eventos-de-dominio.md).
+
 ## Dados relevantes nos eventos
 
 - `AprovacaoSolicitada` leva os itens (`productId`, `quantity`), para o estoque não precisar ler o Pedido.
