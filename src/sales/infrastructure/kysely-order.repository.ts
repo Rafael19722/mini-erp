@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventBus } from '@nestjs/cqrs';
 import { Kysely, Transaction } from 'kysely';
 import { DATABASE, Database } from '../../database/database.js';
 import { isUniqueViolation } from '../../database/errors.js';
@@ -10,7 +11,10 @@ import { OrderStatus } from '../domain/order-status.js';
 
 @Injectable()
 export class KyselyOrderRepository extends OrderRepository {
-  constructor(@Inject(DATABASE) private readonly db: Kysely<Database>) {
+  constructor(
+    @Inject(DATABASE) private readonly db: Kysely<Database>,
+    private readonly eventBus: EventBus,
+  ) {
     super();
   }
 
@@ -63,6 +67,8 @@ export class KyselyOrderRepository extends OrderRepository {
       }
       throw error;
     }
+
+    this.eventBus.publishAll(order.pullEvents());
   }
 
   private async saveOrderRow(

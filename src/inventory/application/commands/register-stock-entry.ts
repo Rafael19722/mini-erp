@@ -1,5 +1,11 @@
-import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import {
+  Command,
+  CommandHandler,
+  EventBus,
+  ICommandHandler,
+} from '@nestjs/cqrs';
 import { RetryOnConflict } from '../../../shared/application/concurrency.js';
+import { StockEntryRegistered } from '../../domain/stock.events.js';
 import { ProductNotFoundError } from '../errors.js';
 import { ProductCatalog } from '../product-catalog.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
@@ -18,6 +24,7 @@ export class RegisterStockEntryHandler implements ICommandHandler<RegisterStockE
   constructor(
     private readonly stocks: ProductStockRepository,
     private readonly catalog: ProductCatalog,
+    private readonly eventBus: EventBus,
   ) {}
 
   @RetryOnConflict()
@@ -29,5 +36,6 @@ export class RegisterStockEntryHandler implements ICommandHandler<RegisterStockE
     const stock = await this.stocks.get(productId);
     stock.registerEntry(quantity);
     await this.stocks.saveAll([stock]);
+    this.eventBus.publish(new StockEntryRegistered(productId, quantity));
   }
 }

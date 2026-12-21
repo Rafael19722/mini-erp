@@ -65,8 +65,8 @@ Cada etapa é desenvolvida em PRs, fechada com uma **tag** (`etapa-N`) e uma **r
 | Etapa | Tema | Status |
 |---|---|---|
 | 0 | **Domínio no papel**: regras, commands e eventos antes de codar | ✅ |
-| 1 | **CQRS nível 1**: commands, handlers, agregados com invariantes, queries em SQL direto, testes de domínio | 🚧 |
-| 2 | **Eventos de domínio**: dispatcher em memória, sagas entre Pedido e Estoque | ⏳ |
+| 1 | **CQRS nível 1**: commands, handlers, agregados com invariantes, queries em SQL direto, testes de domínio | ✅ |
+| 2 | **Eventos de domínio**: dispatcher em memória, sagas entre Pedido e Estoque | 🚧 |
 | 3 | **Read model + outbox**: tabelas de leitura, outbox, worker e projetores idempotentes | ⏳ |
 | 4 | **Mensageria real**: fila de verdade, consistência eventual na prática | ⏳ |
 | 5 | **Demo**: dashboard lendo só do read model, rebuild de projeção, README com trade-offs | ⏳ |

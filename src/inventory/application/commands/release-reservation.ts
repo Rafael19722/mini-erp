@@ -1,5 +1,11 @@
-import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import {
+  Command,
+  CommandHandler,
+  EventBus,
+  ICommandHandler,
+} from '@nestjs/cqrs';
 import { RetryOnConflict } from '../../../shared/application/concurrency.js';
+import { ReservationReleased } from '../../domain/stock.events.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
 
 export class ReleaseReservationCommand extends Command<void> {
@@ -10,7 +16,10 @@ export class ReleaseReservationCommand extends Command<void> {
 
 @CommandHandler(ReleaseReservationCommand)
 export class ReleaseReservationHandler implements ICommandHandler<ReleaseReservationCommand> {
-  constructor(private readonly stocks: ProductStockRepository) {}
+  constructor(
+    private readonly stocks: ProductStockRepository,
+    private readonly eventBus: EventBus,
+  ) {}
 
   @RetryOnConflict()
   async execute({ orderId }: ReleaseReservationCommand) {
@@ -19,9 +28,14 @@ export class ReleaseReservationHandler implements ICommandHandler<ReleaseReserva
       return;
     }
 
+    const items = stocks.map((stock) => ({
+      productId: stock.productId,
+      quantity: stock.reservationFor(orderId)!.quantity,
+    }));
     for (const stock of stocks) {
       stock.release(orderId);
     }
     await this.stocks.saveAll(stocks);
+    this.eventBus.publish(new ReservationReleased(orderId, items));
   }
 }

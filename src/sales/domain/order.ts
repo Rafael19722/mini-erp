@@ -1,3 +1,4 @@
+import { AggregateRoot } from '../../shared/domain/aggregate-root.js';
 import { Money } from '../../shared/domain/money.js';
 import {
   InvalidOrderStateError,
@@ -5,12 +6,24 @@ import {
   OrderHasNoItemsError,
   OrderItemNotFoundError,
 } from './order.errors.js';
+import {
+  ApprovalDiscarded,
+  ApprovalRejected,
+  ApprovalRequested,
+  ItemAdded,
+  ItemRemoved,
+  OrderApproved,
+  OrderCancelled,
+  OrderCreated,
+  OrderInvoiced,
+  StockShortage,
+} from './order.events.js';
 import { OrderItem } from './order-item.js';
 import { OrderStatus } from './order-status.js';
 
 export type ApprovalOutcome = 'approved' | 'discarded';
 
-export class Order {
+export class Order extends AggregateRoot {
   private constructor(
     readonly id: string,
     readonly customerId: string,
@@ -18,14 +31,16 @@ export class Order {
     readonly version: number,
     private currentStatus: OrderStatus,
     private currentItems: OrderItem[],
-  ) {}
+  ) {
+    super();
+  }
 
   static create(params: {
     id: string;
     customerId: string;
     createdAt: Date;
   }): Order {
-    return new Order(
+    const order = new Order(
       params.id,
       params.customerId,
       params.createdAt,
@@ -33,6 +48,10 @@ export class Order {
       OrderStatus.Draft,
       [],
     );
+    order.record(
+      new OrderCreated(params.id, params.customerId, params.createdAt),
+    );
+    return order;
   }
 
   static restore(params: {
@@ -78,15 +97,24 @@ export class Order {
     this.ensureStatus('addItem', OrderStatus.Draft);
 
     const existing = this.findItem(params.productId);
+    const item = existing
+      ? existing.increaseQuantity(params.quantity)
+      : OrderItem.create(params.productId, params.quantity, params.unitPrice);
+
     if (existing) {
-      this.replaceItem(existing.increaseQuantity(params.quantity));
-      return;
+      this.replaceItem(item);
+    } else {
+      this.currentItems = [...this.currentItems, item];
     }
 
-    this.currentItems = [
-      ...this.currentItems,
-      OrderItem.create(params.productId, params.quantity, params.unitPrice),
-    ];
+    this.record(
+      new ItemAdded(
+        this.id,
+        params.productId,
+        params.quantity,
+        item.unitPrice.cents,
+      ),
+    );
   }
 
   removeItem(productId: string): void {
@@ -99,6 +127,7 @@ export class Order {
     this.currentItems = this.currentItems.filter(
       (item) => item.productId !== productId,
     );
+    this.record(new ItemRemoved(this.id, productId));
   }
 
   requestApproval(): void {
@@ -109,26 +138,39 @@ export class Order {
     }
 
     this.currentStatus = OrderStatus.PendingReservation;
+    this.record(
+      new ApprovalRequested(
+        this.id,
+        this.currentItems.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+      ),
+    );
   }
 
   confirmApproval(): ApprovalOutcome {
     if (this.currentStatus === OrderStatus.Cancelled) {
+      this.record(new ApprovalDiscarded(this.id));
       return 'discarded';
     }
 
     this.ensureStatus('confirmApproval', OrderStatus.PendingReservation);
     this.currentStatus = OrderStatus.Approved;
+    this.record(new OrderApproved(this.id));
     return 'approved';
   }
 
-  rejectApproval(): void {
+  rejectApproval(shortages: StockShortage[]): void {
     this.ensureStatus('rejectApproval', OrderStatus.PendingReservation);
     this.currentStatus = OrderStatus.Draft;
+    this.record(new ApprovalRejected(this.id, shortages));
   }
 
   invoice(): void {
     this.ensureStatus('invoice', OrderStatus.Approved);
     this.currentStatus = OrderStatus.Invoiced;
+    this.record(new OrderInvoiced(this.id, this.total.cents));
   }
 
   cancel(): void {
@@ -138,7 +180,9 @@ export class Order {
       OrderStatus.PendingReservation,
       OrderStatus.Approved,
     );
+    const previousStatus = this.currentStatus;
     this.currentStatus = OrderStatus.Cancelled;
+    this.record(new OrderCancelled(this.id, previousStatus));
   }
 
   private ensureStatus(action: OrderAction, ...allowed: OrderStatus[]): void {

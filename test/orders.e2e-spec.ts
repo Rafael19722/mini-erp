@@ -118,7 +118,7 @@ describe('Orders', () => {
   it('returns to an editable draft when the approval is rejected', async () => {
     const orderId = await pendingOrder();
 
-    await commandBus.execute(new RejectApprovalCommand(orderId));
+    await commandBus.execute(new RejectApprovalCommand(orderId, []));
     await addItem(orderId, mouseId, 1).expect(204);
 
     const order = await orders.getById(orderId);
