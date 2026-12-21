@@ -7,6 +7,17 @@ import {
   OrderHasNoItemsError,
   OrderItemNotFoundError,
 } from './order.errors.js';
+import {
+  ApprovalDiscarded,
+  ApprovalRejected,
+  ApprovalRequested,
+  ItemAdded,
+  ItemRemoved,
+  OrderApproved,
+  OrderCancelled,
+  OrderCreated,
+  OrderInvoiced,
+} from './order.events.js';
 import { OrderStatus } from './order-status.js';
 
 const PRODUCT_A = 'product-a';
@@ -64,7 +75,7 @@ const actions: Record<OrderAction, (order: Order) => unknown> = {
   removeItem: (order) => order.removeItem(PRODUCT_A),
   requestApproval: (order) => order.requestApproval(),
   confirmApproval: (order) => order.confirmApproval(),
-  rejectApproval: (order) => order.rejectApproval(),
+  rejectApproval: (order) => order.rejectApproval([]),
   invoice: (order) => order.invoice(),
   cancel: (order) => order.cancel(),
 };
@@ -227,7 +238,7 @@ describe('Order', () => {
     it('goes back to an editable draft when the reservation is rejected', () => {
       const order = orderIn(OrderStatus.PendingReservation);
 
-      order.rejectApproval();
+      order.rejectApproval([]);
       order.addItem({
         productId: PRODUCT_B,
         quantity: 1,
@@ -289,5 +300,143 @@ describe('Order', () => {
         expect(order.status).toBe(status);
       },
     );
+  });
+
+  describe('events', () => {
+    function recorded(order: Order) {
+      return order.pullEvents();
+    }
+
+    it('records the creation', () => {
+      const order = draftOrder();
+
+      expect(recorded(order)).toEqual([
+        new OrderCreated(
+          'order-1',
+          'customer-1',
+          new Date('2026-12-20T10:00:00Z'),
+        ),
+      ]);
+    });
+
+    it('records added items with the frozen unit price', () => {
+      const order = orderWithItem();
+      recorded(order);
+
+      order.addItem({
+        productId: PRODUCT_A,
+        quantity: 3,
+        unitPrice: Money.fromCents(1500),
+      });
+
+      expect(recorded(order)).toEqual([
+        new ItemAdded('order-1', PRODUCT_A, 3, 1000),
+      ]);
+    });
+
+    it('records removed items', () => {
+      const order = orderWithItem();
+      recorded(order);
+
+      order.removeItem(PRODUCT_A);
+
+      expect(recorded(order)).toEqual([new ItemRemoved('order-1', PRODUCT_A)]);
+    });
+
+    it('records the approval request with the items to reserve', () => {
+      const order = orderWithItem();
+      recorded(order);
+
+      order.requestApproval();
+
+      expect(recorded(order)).toEqual([
+        new ApprovalRequested('order-1', [
+          { productId: PRODUCT_A, quantity: 2 },
+        ]),
+      ]);
+    });
+
+    it('records the approval', () => {
+      const order = orderIn(OrderStatus.PendingReservation);
+      recorded(order);
+
+      order.confirmApproval();
+
+      expect(recorded(order)).toEqual([new OrderApproved('order-1')]);
+    });
+
+    it('records a discarded approval for a cancelled order', () => {
+      const order = orderIn(OrderStatus.PendingReservation);
+      order.cancel();
+      recorded(order);
+
+      order.confirmApproval();
+
+      expect(recorded(order)).toEqual([new ApprovalDiscarded('order-1')]);
+    });
+
+    it('records the rejection with the missing products', () => {
+      const order = orderIn(OrderStatus.PendingReservation);
+      recorded(order);
+      const shortages = [{ productId: PRODUCT_A, requested: 2, available: 1 }];
+
+      order.rejectApproval(shortages);
+
+      expect(recorded(order)).toEqual([
+        new ApprovalRejected('order-1', shortages),
+      ]);
+    });
+
+    it('records the invoice with the order total', () => {
+      const order = orderIn(OrderStatus.Approved);
+      recorded(order);
+
+      order.invoice();
+
+      expect(recorded(order)).toEqual([new OrderInvoiced('order-1', 2000)]);
+    });
+
+    it('records the cancellation with the previous status', () => {
+      const order = orderIn(OrderStatus.Approved);
+      recorded(order);
+
+      order.cancel();
+
+      expect(recorded(order)).toEqual([
+        new OrderCancelled('order-1', OrderStatus.Approved),
+      ]);
+    });
+
+    it('records nothing when an action is rejected', () => {
+      const order = orderIn(OrderStatus.Invoiced);
+      recorded(order);
+
+      expect(() => order.cancel()).toThrow(InvalidOrderStateError);
+      expect(() => draftOrder().requestApproval()).toThrow(
+        OrderHasNoItemsError,
+      );
+
+      expect(recorded(order)).toEqual([]);
+    });
+
+    it('hands each event out only once', () => {
+      const order = draftOrder();
+
+      expect(order.pullEvents()).toHaveLength(1);
+      expect(order.pullEvents()).toEqual([]);
+    });
+
+    it('records nothing when restored from persistence', () => {
+      const order = Order.restore({
+        id: 'order-9',
+        customerId: 'customer-1',
+        createdAt: new Date(),
+        version: 1,
+        status: OrderStatus.Draft,
+        items: [],
+      });
+
+      expect(order.pullEvents()).toEqual([]);
+    });
   });
 });
