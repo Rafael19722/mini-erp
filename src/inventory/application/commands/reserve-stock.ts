@@ -1,17 +1,17 @@
-import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import {
+  Command,
+  CommandHandler,
+  EventBus,
+  ICommandHandler,
+} from '@nestjs/cqrs';
 import { RetryOnConflict } from '../../../shared/application/concurrency.js';
+import {
+  ReservationRejected,
+  StockItem,
+  StockReserved,
+  StockShortage,
+} from '../../domain/stock.events.js';
 import { ProductStockRepository } from '../product-stock.repository.js';
-
-export interface ReservationItem {
-  productId: string;
-  quantity: number;
-}
-
-export interface StockShortage {
-  productId: string;
-  requested: number;
-  available: number;
-}
 
 export type ReserveStockResult =
   { type: 'reserved' } | { type: 'rejected'; shortages: StockShortage[] };
@@ -19,7 +19,7 @@ export type ReserveStockResult =
 export class ReserveStockCommand extends Command<ReserveStockResult> {
   constructor(
     readonly orderId: string,
-    readonly items: ReservationItem[],
+    readonly items: StockItem[],
   ) {
     super();
   }
@@ -27,7 +27,10 @@ export class ReserveStockCommand extends Command<ReserveStockResult> {
 
 @CommandHandler(ReserveStockCommand)
 export class ReserveStockHandler implements ICommandHandler<ReserveStockCommand> {
-  constructor(private readonly stocks: ProductStockRepository) {}
+  constructor(
+    private readonly stocks: ProductStockRepository,
+    private readonly eventBus: EventBus,
+  ) {}
 
   @RetryOnConflict()
   async execute({
@@ -55,10 +58,12 @@ export class ReserveStockHandler implements ICommandHandler<ReserveStockCommand>
     }
 
     if (shortages.length > 0) {
+      this.eventBus.publish(new ReservationRejected(orderId, shortages));
       return { type: 'rejected', shortages };
     }
 
     await this.stocks.saveAll(stocks);
+    this.eventBus.publish(new StockReserved(orderId, items));
     return { type: 'reserved' };
   }
 }
